@@ -16,7 +16,7 @@ export default defineConfig({
       reporter: ['text', 'html'],
       reportsDirectory: './coverage',
       include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/main.ts', 'src/App.vue', 'src/env.d.ts'],
+      exclude: ['src/main.ts', 'src/env.d.ts'],   // 入口和类型声明没有逻辑；App.vue 由集成测试 App.test.ts 覆盖
     },
   },
 })

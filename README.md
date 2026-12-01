@@ -8,6 +8,7 @@ Vite + Vue 3 + TypeScript + Vitest 的测试 demo，覆盖四类用例：
 | 定时器 | `src/utils/debounce.test.ts` | `vi.useFakeTimers` + `vi.advanceTimersByTime`，不真等 |
 | 组件：渲染 / 插槽 / 事件 | `src/components/Header.test.ts`、`Counter.test.ts` | `render` + `screen` 查询、props、`emit`、`fireEvent`、`vi.fn()` |
 | 组件：mock 接口 | `src/components/UserList.test.ts` | `vi.stubGlobal` 替换 `fetch`，加载态 / 成功 / 空数据 / 失败，`findBy*` 等待异步 |
+| 集成测试 | `src/App.test.ts` | 渲染 `App.vue`，Header / Counter / UserList 三个真实组件一起跑；只 mock 外部的 `fetch`，不 stub 子组件 |
 
 完整笔记见 [`docs/前端测试方案与实践.md`](docs/前端测试方案与实践.md)，文首有章节 → 代码文件的对照表。
 
@@ -21,7 +22,7 @@ Vite + Vue 3 + TypeScript + Vitest 的测试 demo，覆盖四类用例：
 ```bash
 pnpm install
 pnpm dev             # 启动页面，看 App.vue 里三个组件的实际效果
-pnpm test            # 跑一次就退出（CI / 钩子里也用它），16 个用例
+pnpm test            # 跑一次就退出（CI / 钩子里也用它），19 个用例
 pnpm test:watch      # watch 模式，改代码自动重跑受影响的用例
 pnpm test:coverage   # 跑一次并统计覆盖率，报告在 coverage/index.html
 pnpm build           # vue-tsc 类型检查 + 构建
@@ -35,6 +36,7 @@ pnpm build           # vue-tsc 类型检查 + 构建
 ├── test-setup.ts            # 每个测试文件运行前执行：引入 jest-dom、每个用例后 cleanup
 ├── tsconfig.json
 └── src/
+    ├── App.vue          / App.test.ts
     ├── utils/
     │   ├── sum.ts           / sum.test.ts
     │   └── debounce.ts      / debounce.test.ts
@@ -77,7 +79,7 @@ afterEach(cleanup)                           // 自动卸载组件，避免 DOM 
 | Lines | 执行到的行占比 |
 
 - 终端打印表格，同时在 `coverage/index.html` 生成可视化报告，逐行标出未执行的代码
-- 本 demo 的结果：语句 96%、分支 78%——`UserList.vue` 第 16–19 行 `e instanceof Error ? e.message : '加载失败'` 里 `'加载失败'` 这个分支没有用例覆盖，这就是「覆盖率报告驱动补测」的例子
+- 本 demo 的结果：语句 96.55%、分支 86.66%——`UserList.vue` 第 16–19 行 `e instanceof Error ? e.message : '加载失败'` 里 `'加载失败'` 这个分支没有用例覆盖，这就是「覆盖率报告驱动补测」的例子
 - 统计方式由 `coverage.provider` 决定：`v8`（本 demo，直接读 V8 引擎的覆盖数据，快）或 `istanbul`（往源码插桩计数，更精确但慢）
 - 可以配 `coverage.thresholds` 设阈值（如 Lines ≥ 80%），不达标直接失败，用作 CI 卡口
 - **覆盖率不是目的**：100% 覆盖不等于没有 bug（断言可以写得很弱），UI 胶水代码也不值得追 100%。它是找「没测到的逻辑」的工具，不是 KPI
