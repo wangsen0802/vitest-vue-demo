@@ -21,7 +21,7 @@ Vite + Vue 3 + TypeScript + Vitest 的测试 demo，覆盖四类用例：
 
 ```bash
 pnpm install
-pnpm dev             # 启动页面，看 App.vue 里三个组件的实际效果
+pnpm dev             # 启动页面，看 App.vue 里三个组件的实际效果（/api/users 由 vite.config.ts 里的 mock 插件返回）
 pnpm test            # 跑一次就退出（CI / 钩子里也用它），19 个用例
 pnpm test:watch      # watch 模式，改代码自动重跑受影响的用例
 pnpm test:coverage   # 跑一次并统计覆盖率，报告在 coverage/index.html
@@ -31,7 +31,7 @@ pnpm build           # vue-tsc 类型检查 + 构建
 ## 目录结构
 
 ```
-├── vite.config.ts           # 开发 / 构建
+├── vite.config.ts           # 开发 / 构建；含 dev 专用的 mock 接口 /api/users
 ├── vitest.config.ts         # 测试专用配置（注意它会覆盖 vite.config.ts）
 ├── test-setup.ts            # 每个测试文件运行前执行：引入 jest-dom、每个用例后 cleanup
 ├── tsconfig.json
@@ -99,3 +99,4 @@ afterEach(cleanup)                           // 自动卸载组件，避免 DOM 
 | worker 启动失败，`undici ... decompress.js Cannot read properties of undefined (reading 'bind')` | Node 20 缺少 undici 8 依赖的 zlib 接口；Vitest 5 本身也不支持 Node 20 | 用 Node 22+ |
 | `vue-tsc` 报 `ERR_PACKAGE_PATH_NOT_EXPORTED` | vue-tsc 3.3 尚未适配 TypeScript 7（原生版本） | `typescript` 固定 `^5.9` |
 | `toHaveProperty('data-name', 'he1')` 失败 | `toHaveProperty` 检查 JS 属性 | 改用 `toHaveAttribute` |
+| 页面上 UserList 显示 `Unexpected token '<', "<!doctype "... is not valid JSON` | `fetch('/api/users')` 打到的是 dev server 自己，它没有这个接口，做了 SPA 回退：返回 `index.html` 且状态码是 200，`res.ok` 拦不住，组件对 HTML 调了 `.json()` | `vite.config.ts` 加 `configureServer` mock 插件拦截 `/api/users`；只影响 `pnpm dev`，测试用的是 `vitest.config.ts` 且自己 stub 了 fetch |
